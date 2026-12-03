@@ -4,7 +4,7 @@
 
 ## 状态
 
-设计与评审阶段。当前仓库包含设计文档，尚未进入编码实现。
+开发中。`docs/` 为设计契约，M1（骨架 + 登录 + 引导）与 M2（记录闭环 + 今日概览）前后端已实现并联调通过。
 
 ## 文档索引
 
@@ -18,7 +18,8 @@
 | [05-任务拆分](docs/05-任务拆分.md) | 里程碑、任务清单、工作量估算、依赖与并行、风险 |
 | [06-验收标准](docs/06-验收标准.md) | 按里程碑分级的验收清单与发布门槛 |
 | [07-合规与风险](docs/07-合规与风险.md) | 深度合成资质、隐私、敏感数据、AI 合规、风险登记 |
-| [08-API契约](docs/08-API契约.md) | 端点级接口契约基准（待冻结） |
+| [08-API契约](docs/08-API契约.md) | 端点级接口契约基准（v1.0 已冻结） |
+| [09-技术验证结论](docs/09-技术验证结论.md) | T00S 前端技术验证结果 |
 
 ## 目录规划
 
@@ -35,6 +36,25 @@ ai-health/
 - Node 22 缺少 `RegExp.escape`，构建与开发脚本已通过 `cross-env` 注入 polyfill（`client/scripts/node-polyfill.cjs`），无需手工设置环境变量。
 - 详细说明见《02-技术架构》3.3 节。
 
+## 本地联调
+
+1. 后端（终端 1）：
+   ```bash
+   cd server
+   .venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+   ```
+   开发登录需设置环境变量 `WECHAT_DEV_LOGIN_ENABLED=true`，此时前端以固定 `dev_openid` 登录（默认 `dev-user-001`），无需真实微信 code。
+2. 前端（终端 2）：`cd client && npm run dev:wx`，或在微信开发者工具中打开 `client/dist/wx` 目录（需先 `npm run build:wx`）。
+3. API 地址默认 `http://127.0.0.1:8000`，可通过 `VITE_API_BASE_URL` 覆盖。开发者工具需关闭域名校验（`urlCheck: false` 已固化在产物配置中）。
+4. 数据库为 SQLite 文件 `server/ai-health.db`，可执行 `alembic upgrade head` 初始化；用 DBX 以 SQLite 连接该文件即可查看写入数据。
+
+## 回归命令
+
+```bash
+cd server && .venv/Scripts/python.exe -m pytest -q
+cd client && npm run typecheck && npm run build:wx
+```
+
 ## 评审说明
 
-各文档末尾列有"评审结论与待确认项"。待确认项清零、接口契约冻结后，按《05-任务拆分》进入实现。
+各文档末尾列有"评审结论与待确认项"。契约 v1.0 已冻结，后续变更须走评审并升版本。

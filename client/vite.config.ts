@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
         app: 'src/app.tsx',
         pages: [
           { path: 'pages/today/index', entry: true, config: pageConfig(target) },
+          { path: 'pages/onboarding/index', config: pageConfig(target) },
           { path: 'pages/record/index', config: pageConfig(target) },
           { path: 'pages/coach/index', config: pageConfig(target) },
           { path: 'pages/report/index', config: pageConfig(target) },
