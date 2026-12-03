@@ -1,0 +1,22 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
+@import "tailwindcss/utilities.css";
+
+@source "./";
+
+@theme static {
+  --color-canvas: #f8fbf4;
+  --color-primary: #17673d;
+  --color-primary-surface: #e3f4df;
+  --color-heading: #174f32;
+  --color-muted: #64786a;
+  --color-outline: rgba(30, 102, 61, 0.15);
+  --color-accent: #e98a72;
+}
+
+page,
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-heading);
+}

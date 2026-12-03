@@ -1,0 +1,9 @@
+.privacy-button {
+    display: block;
+    width: 100%;
+    border-radius: 9999rpx;
+    background: #17673d;
+    color: #fff;
+    font-size: 30rpx;
+    line-height: 2.4;
+}

@@ -1,0 +1,5 @@
+<button
+    class="privacy-button"
+    open-type="agreePrivacyAuthorization"
+    bindagreeprivacyauthorization="onAgree"
+>{{ text }}</button>
