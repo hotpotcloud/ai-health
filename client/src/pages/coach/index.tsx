@@ -1,81 +1,76 @@
-import { Text, View } from 'virtual:taro/components'
+import { useState } from 'react'
+import { Input, Text, View } from 'virtual:taro/components'
+import { Icon } from '../../components/icon'
 
 const QUICK_QUESTIONS = [
-  '今天还能吃什么？',
-  '我最近进展如何？',
-  '怎么安排运动？',
-  '如何保持饮水？',
+  { text: '今天还能吃什么？', icon: 'meal' as const },
+  { text: '我最近进展如何？', icon: 'trend' as const },
+  { text: '怎么安排运动？', icon: 'flame' as const },
+  { text: '如何保持饮水？', icon: 'water' as const },
 ]
 
 function CoachPage() {
+  const [draft, setDraft] = useState('')
+
   return (
-    <View className="ui-page">
-      <View className="ui-topbar">
+    <View className="app-shell">
+      <View className="screen-header">
         <View>
-          <Text className="ui-topbar-title">教练</Text>
-          <Text className="ui-topbar-sub">你的专属健康伙伴</Text>
+          <Text className="header-title">教练</Text>
+          <Text className="header-sub">专业、克制，也只给需要的建议</Text>
         </View>
-        <View className="ui-avatar" style={{ fontSize: '36rpx' }}>✦</View>
+        <View className="avatar"><Icon name="sprout" size={34} color="#2C513B" /></View>
       </View>
 
-      <View className="ui-wrap">
-        <View
-          className="ui-card"
-          style={{ background: 'linear-gradient(135deg, #fff0e5 0%, #ffffff 100%)' }}
-        >
+      <View className="editorial-intro">
+        <Text className="section-kicker">YOUR HEALTH COMPANION</Text>
+        <Text className="display-title" style={{ marginTop: '12rpx' }}>先理解你，再回答你</Text>
+        <Text className="display-copy">
+          AI 教练会结合你的记录与画像，给出可执行的下一步。所有建议都需要你确认，才会成为计划。
+        </Text>
+      </View>
+
+      <View className="section">
+        <View className="section-head">
+          <Text className="section-title">从一个问题开始</Text>
+          <Text className="tag">COMING SOON</Text>
+        </View>
+        <Input
+          className="coach-input"
+          value={draft}
+          placeholder="例如：今天下午有点饿，可以吃什么？"
+          onInput={(e: { detail: { value: string } }) => setDraft(e.detail.value)}
+        />
+        <Text className="hint">AI 对话能力将在后续版本开放，当前可以先整理你想问的问题。</Text>
+      </View>
+
+      <View className="section">
+        <View className="section-head">
+          <Text className="section-title">也许你想问</Text>
+          <Text className="tag">PROMPTS</Text>
+        </View>
+        {QUICK_QUESTIONS.map((item) => (
+          <View key={item.text} className="coach-question" onClick={() => setDraft(item.text)}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+              <Icon
+                name={item.icon}
+                size={34}
+                color={item.icon === 'meal' ? '#B86B4B' : item.icon === 'water' ? '#5F8390' : '#3E6B4F'}
+              />
+              <Text className="list-title" style={{ marginLeft: '20rpx' }}>{item.text}</Text>
+            </View>
+            <Icon name="arrow" size={28} color="#6B786D" />
+          </View>
+        ))}
+      </View>
+
+      <View className="section">
+        <View className="notice">
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View
-              style={{
-                width: '88rpx',
-                height: '88rpx',
-                borderRadius: '28rpx',
-                background: 'linear-gradient(135deg, #ff9a62 0%, #ef7a3c 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '44rpx',
-              }}
-            >
-              <Text>🤖</Text>
-            </View>
-            <View style={{ marginLeft: '24rpx' }}>
-              <Text style={{ fontSize: '32rpx', fontWeight: '700', color: '#172a21' }}>
-                AI 教练
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: '8rpx' }}>
-                <Text className="ui-badge">AI 生成</Text>
-                <Text style={{ fontSize: '22rpx', color: '#8aa093', marginLeft: '12rpx' }}>
-                  即将上线
-                </Text>
-              </View>
-            </View>
+            <Icon name="info" size={30} color="#3E6B4F" />
+            <Text className="list-title" style={{ marginLeft: '16rpx' }}>关于健康建议</Text>
           </View>
-          <Text className="ui-hint" style={{ marginTop: '24rpx' }}>
-            教练会结合你的记录与画像，给出可执行的建议。所有建议都需你确认后才会生效。
-          </Text>
-        </View>
-
-        <View className="ui-card" style={{ marginTop: '24rpx' }}>
-          <View className="ui-section-head">
-            <Text className="ui-section-title">试试问我</Text>
-            <Text className="ui-section-more">基础模式</Text>
-          </View>
-          {QUICK_QUESTIONS.map((question) => (
-            <View key={question} className="ui-timeline-item">
-              <View className="ui-timeline-dot ui-quick-orange"><Text>💬</Text></View>
-              <View className="ui-timeline-main">
-                <Text className="ui-timeline-title">{question}</Text>
-              </View>
-              <Text className="ui-section-more">›</Text>
-            </View>
-          ))}
-        </View>
-
-        <View className="ui-card" style={{ marginTop: '24rpx' }}>
-          <View className="ui-section-head">
-            <Text className="ui-section-title">安全提示</Text>
-          </View>
-          <Text className="ui-hint">
+          <Text className="hint">
             本产品仅面向成年人，提供健康管理与生活建议，不构成医疗诊断。如有疾病或特殊身体状况，请咨询专业医生。
           </Text>
         </View>

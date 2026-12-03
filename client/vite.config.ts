@@ -66,10 +66,10 @@ function createAppJson(target: VptTarget): VptJsonObject {
   return {
     lazyCodeLoading: 'requiredComponents',
     tabBar: {
-      custom: false,
-      color: '#64786a',
-      selectedColor: '#17673d',
-      backgroundColor: '#f8fbf4',
+      custom: true,
+      color: '#6b786d',
+      selectedColor: '#3e6b4f',
+      backgroundColor: '#fffdf8',
       list: [
         { pagePath: 'pages/today/index', text: '今日' },
         { pagePath: 'pages/record/index', text: '记录' },
