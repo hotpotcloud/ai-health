@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Button, Input, Text, View } from 'virtual:taro/components'
-import { PageHeader } from '../../components/page-header'
 import { addWeight, listWeights, type WeightRecord } from '../../services/api'
 
 function WeightPage() {
@@ -32,37 +31,65 @@ function WeightPage() {
     }
   }
 
+  const change =
+    rows.length >= 2
+      ? Math.round((rows[0].weight_kg - rows[rows.length - 1].weight_kg) * 10) / 10
+      : null
+
   return (
-    <View className="flex min-h-screen flex-col bg-canvas">
-      <PageHeader title="体重记录" />
-      <View className="mx-5 rounded-2xl bg-white p-5">
-        <Text className="block text-sm text-muted">今日体重（kg）</Text>
-        <Input
-          className="mt-2 rounded-xl bg-canvas p-3"
-          type="number"
-          value={value}
-          placeholder="例如 70.5"
-          onInput={(e: { detail: { value: string } }) => setValue(e.detail.value)}
-        />
-        <Button className="mt-4 rounded-xl bg-primary" onClick={submit}>
-          保存记录
-        </Button>
+    <View className="ui-page">
+      <View className="ui-topbar">
+        <View>
+          <Text className="ui-topbar-title">体重记录</Text>
+          <Text className="ui-topbar-sub">每一次记录都算数</Text>
+        </View>
       </View>
 
-      <View className="mx-5 mt-5 rounded-2xl bg-white p-5">
-        <Text className="block text-base font-bold text-heading">历史记录</Text>
-        {rows.length === 0 && (
-          <Text className="mt-2 block text-sm text-muted">暂无记录</Text>
-        )}
-        {rows.map((row) => (
-          <View key={row.id} className="mt-2 flex flex-row justify-between">
-            <Text className="block text-sm text-muted">{row.local_date}</Text>
-            <Text className="block text-sm font-bold text-heading">{row.weight_kg} kg</Text>
+      <View className="ui-wrap">
+        <View className="ui-card">
+          <View className="ui-section-head">
+            <Text className="ui-section-title">记录今日体重</Text>
+            <Text className="ui-badge">kg</Text>
           </View>
-        ))}
-      </View>
+          <Input
+            className="ui-input"
+            type="number"
+            value={value}
+            placeholder="例如 70.5"
+            onInput={(e: { detail: { value: string } }) => setValue(e.detail.value)}
+          />
+          <Button className="ui-btn-primary" style={{ marginTop: '24rpx' }} onClick={submit}>
+            保存记录
+          </Button>
+        </View>
 
-      {error && <Text className="mx-5 mt-4 block text-sm text-danger">{error}</Text>}
+        <View className="ui-card" style={{ marginTop: '24rpx' }}>
+          <View className="ui-section-head">
+            <Text className="ui-section-title">历史记录</Text>
+            <Text className="ui-section-more">
+              {change !== null ? `累计变化 ${change > 0 ? '+' : ''}${change} kg` : `${rows.length} 条`}
+            </Text>
+          </View>
+          {rows.length === 0 ? (
+            <View className="ui-empty">
+              <Text className="ui-empty-icon">⚖️</Text>
+              <Text className="ui-empty-text">暂无记录，写下第一个体重吧</Text>
+            </View>
+          ) : (
+            rows.map((row) => (
+              <View key={row.id} className="ui-timeline-item">
+                <View className="ui-timeline-dot ui-quick-green"><Text>⚖️</Text></View>
+                <View className="ui-timeline-main">
+                  <Text className="ui-timeline-title">{row.weight_kg} kg</Text>
+                  <Text className="ui-timeline-sub">{row.local_date}</Text>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        {error && <Text className="ui-error">{error}</Text>}
+      </View>
     </View>
   )
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import Taro from 'virtual:taro/api'
 import { Button, Input, Picker, Text, View } from 'virtual:taro/components'
-import { PageHeader } from '../../components/page-header'
 import { PrivacyButton } from '../../components/privacy-button'
 import {
   getProfile,
@@ -17,14 +16,15 @@ const GENDERS = [
 ]
 
 const ACTIVITY_LEVELS = [
-  { value: 'sedentary', label: '久坐' },
-  { value: 'light', label: '轻度活动' },
-  { value: 'moderate', label: '中度活动' },
-  { value: 'high', label: '高强度' },
+  { value: 'sedentary', label: '久坐', desc: '很少运动' },
+  { value: 'light', label: '轻度', desc: '每周 1-3 次' },
+  { value: 'moderate', label: '中度', desc: '每周 3-5 次' },
+  { value: 'high', label: '高强度', desc: '几乎每天' },
 ]
 
 const CURRENT_YEAR = new Date().getFullYear()
 const BIRTH_YEARS = Array.from({ length: 70 }, (_, i) => String(CURRENT_YEAR - 18 - i))
+const TOTAL_STEPS = 5
 
 function OnboardingPage() {
   const [step, setStep] = useState(0)
@@ -44,10 +44,15 @@ function OnboardingPage() {
   const next = () => {
     setError('')
     if (step === 0 && (!privacyAgreed || !healthAgreed)) {
-      setError('请先同意隐私政策与健康数据单独同意')
+      setError('请先完成两项同意')
       return
     }
     setStep(step + 1)
+  }
+
+  const back = () => {
+    setError('')
+    if (step > 0) setStep(step - 1)
   }
 
   const submit = async () => {
@@ -104,143 +109,192 @@ function OnboardingPage() {
     await Taro.switchTab({ url: '/pages/today/index' })
   }
 
-  return (
-    <View className="flex min-h-screen flex-col bg-canvas pb-10">
-      <PageHeader title="开始使用" />
-      <View className="mx-5 rounded-2xl bg-white p-5">
-        <Text className="block text-sm text-muted">
-          第 {step + 1} / 5 步
-        </Text>
+  const progress = Math.round(((step + 1) / TOTAL_STEPS) * 100)
 
-        {step === 0 && (
-          <View className="mt-4">
-            <Text className="block text-lg font-bold text-heading">隐私与健康数据</Text>
-            <Text className="mt-2 block text-sm text-muted">
-              我们仅在本地数据库保存你的健康数据，用于生成记录与建议。可随时在「我的」中注销账号。
-            </Text>
-            <View className="mt-4">
-              <PrivacyButton
-                text={privacyAgreed ? '已同意隐私政策' : '同意隐私政策'}
-                onAgree={() => setPrivacyAgreed(true)}
+  return (
+    <View className="ui-page">
+      <View className="ui-topbar">
+        <View>
+          <Text className="ui-topbar-title">欢迎使用</Text>
+          <Text className="ui-topbar-sub">几步设置，开启健康之旅</Text>
+        </View>
+      </View>
+
+      <View className="ui-wrap">
+        <View style={{ marginBottom: '32rpx' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: '24rpx', color: '#8aa093' }}>第 {step + 1} / {TOTAL_STEPS} 步</Text>
+            <Text style={{ fontSize: '24rpx', color: '#1f8a5b', fontWeight: '600' }}>{progress}%</Text>
+          </View>
+          <View className="ui-track" style={{ marginTop: '12rpx' }}>
+            <View className="ui-track-fill" style={{ width: `${progress}%` }} />
+          </View>
+        </View>
+
+        <View className="ui-card">
+          {step === 0 && (
+            <View>
+              <Text style={{ fontSize: '24rpx', color: '#8aa093' }}>01 · 隐私与同意</Text>
+              <Text style={{ fontSize: '40rpx', fontWeight: '700', color: '#172a21', marginTop: '12rpx' }}>
+                你的数据，你做主
+              </Text>
+              <Text className="ui-hint" style={{ marginTop: '16rpx' }}>
+                我们仅保存你主动记录的健康数据，用于生成统计与建议。你可以随时在「我的」中注销账号。
+              </Text>
+              <View style={{ marginTop: '32rpx' }}>
+                <PrivacyButton
+                  text={privacyAgreed ? '✓ 已同意隐私政策' : '同意隐私政策'}
+                  onAgree={() => setPrivacyAgreed(true)}
+                />
+              </View>
+              <Button
+                className="ui-btn-ghost"
+                style={{ marginTop: '20rpx' }}
+                onClick={() => setHealthAgreed(!healthAgreed)}
+              >
+                {healthAgreed ? '✓ 已同意健康数据单独同意' : '同意健康数据单独同意'}
+              </Button>
+              <Text className="ui-hint">
+                体重、饮食等属于敏感个人信息，需要你的单独同意。
+              </Text>
+            </View>
+          )}
+
+          {step === 1 && (
+            <View>
+              <Text style={{ fontSize: '24rpx', color: '#8aa093' }}>02 · 基本信息</Text>
+              <Text style={{ fontSize: '40rpx', fontWeight: '700', color: '#172a21', marginTop: '12rpx' }}>
+                介绍一下你自己
+              </Text>
+              <Text className="ui-field-label" style={{ marginTop: '32rpx' }}>性别</Text>
+              <View style={{ flexDirection: 'row', marginTop: '12rpx' }}>
+                {GENDERS.map((item) => (
+                  <Button
+                    key={item.value}
+                    className={gender === item.value ? 'ui-chip ui-chip-active' : 'ui-chip'}
+                    style={{ marginRight: '16rpx' }}
+                    onClick={() => setGender(item.value)}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </View>
+              <Text className="ui-field-label" style={{ marginTop: '32rpx' }}>出生年份（仅成年人）</Text>
+              <Picker
+                mode="selector"
+                range={BIRTH_YEARS}
+                onChange={(e) => setBirthYear(BIRTH_YEARS[Number(String(e.detail.value))])}
+              >
+                <View className="ui-input">
+                  <Text style={{ fontSize: '30rpx', color: '#172a21' }}>{birthYear} 年</Text>
+                </View>
+              </Picker>
+              <Text className="ui-field-label" style={{ marginTop: '32rpx' }}>身高（cm）</Text>
+              <Input
+                className="ui-input"
+                type="number"
+                value={heightCm}
+                onInput={(e: { detail: { value: string } }) => setHeightCm(e.detail.value)}
               />
             </View>
-            <Button
-              className="mt-3 rounded-xl bg-primary-surface"
-              onClick={() => setHealthAgreed(!healthAgreed)}
-            >
-              {healthAgreed ? '已同意健康数据单独同意' : '同意健康数据单独同意'}
-            </Button>
-          </View>
-        )}
+          )}
 
-        {step === 1 && (
-          <View className="mt-4">
-            <Text className="block text-lg font-bold text-heading">基本信息</Text>
-            <Text className="mt-3 block text-sm text-muted">性别</Text>
-            <View className="mt-2 flex flex-row gap-3">
-              {GENDERS.map((item) => (
-                <Button
-                  key={item.value}
-                  className={`rounded-xl px-5 ${gender === item.value ? 'bg-primary' : 'bg-outline'}`}
-                  onClick={() => setGender(item.value)}
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </View>
-            <Text className="mt-4 block text-sm text-muted">出生年份（仅成年人）</Text>
-            <Picker
-              mode="selector"
-              range={BIRTH_YEARS}
-              onChange={(e) =>
-                setBirthYear(BIRTH_YEARS[Number(String(e.detail.value))])
-              }
-            >
-              <View className="mt-2 rounded-xl bg-canvas p-3">
-                <Text className="block text-base text-heading">{birthYear} 年</Text>
+          {step === 2 && (
+            <View>
+              <Text style={{ fontSize: '24rpx', color: '#8aa093' }}>03 · 活动水平</Text>
+              <Text style={{ fontSize: '40rpx', fontWeight: '700', color: '#172a21', marginTop: '12rpx' }}>
+                平时运动多吗？
+              </Text>
+              <View style={{ flexWrap: 'wrap', flexDirection: 'row', marginTop: '28rpx' }}>
+                {ACTIVITY_LEVELS.map((item) => (
+                  <View
+                    key={item.value}
+                    className={activityLevel === item.value ? 'ui-chip ui-chip-active' : 'ui-chip'}
+                    style={{ marginBottom: '16rpx' }}
+                    onClick={() => setActivityLevel(item.value)}
+                  >
+                    <Text>{item.label} · {item.desc}</Text>
+                  </View>
+                ))}
               </View>
-            </Picker>
-            <Text className="mt-4 block text-sm text-muted">身高（cm）</Text>
-            <Input
-              className="mt-2 rounded-xl bg-canvas p-3"
-              type="number"
-              value={heightCm}
-              onInput={(e: { detail: { value: string } }) => setHeightCm(e.detail.value)}
-            />
-          </View>
-        )}
+              <Text className="ui-field-label" style={{ marginTop: '24rpx' }}>当前体重（kg）</Text>
+              <Input
+                className="ui-input"
+                type="number"
+                value={weightKg}
+                onInput={(e: { detail: { value: string } }) => setWeightKg(e.detail.value)}
+              />
+            </View>
+          )}
 
-        {step === 2 && (
-          <View className="mt-4">
-            <Text className="block text-lg font-bold text-heading">活动量</Text>
-            {ACTIVITY_LEVELS.map((item) => (
-              <Button
-                key={item.value}
-                className={`mt-2 rounded-xl ${activityLevel === item.value ? 'bg-primary' : 'bg-outline'}`}
-                onClick={() => setActivityLevel(item.value)}
-              >
-                {item.label}
+          {step === 3 && (
+            <View>
+              <Text style={{ fontSize: '24rpx', color: '#8aa093' }}>04 · 减重目标</Text>
+              <Text style={{ fontSize: '40rpx', fontWeight: '700', color: '#172a21', marginTop: '12rpx' }}>
+                想去到哪里？
+              </Text>
+              <Text className="ui-field-label" style={{ marginTop: '32rpx' }}>目标体重（kg）</Text>
+              <Input
+                className="ui-input"
+                type="number"
+                value={targetWeight}
+                onInput={(e: { detail: { value: string } }) => setTargetWeight(e.detail.value)}
+              />
+              <Text className="ui-field-label" style={{ marginTop: '32rpx' }}>目标日期（可选）</Text>
+              <Input
+                className="ui-input"
+                value={deadline}
+                placeholder="留空由系统按安全速度推算"
+                onInput={(e: { detail: { value: string } }) => setDeadline(e.detail.value)}
+              />
+              <Text className="ui-hint">我们会把减重速度控制在 1.0 kg/周以内，保护你的健康。</Text>
+            </View>
+          )}
+
+          {step === 4 && (
+            <View style={{ alignItems: 'center' }}>
+              <Text style={{ fontSize: '72rpx', marginTop: '12rpx' }}>🎉</Text>
+              <Text style={{ fontSize: '40rpx', fontWeight: '700', color: '#172a21', marginTop: '16rpx' }}>
+                设置完成
+              </Text>
+              <Text style={{ fontSize: '24rpx', color: '#8aa093', marginTop: '12rpx' }}>
+                你的基础热量目标
+              </Text>
+              <Text style={{ fontSize: '80rpx', fontWeight: '700', color: '#1f8a5b', marginTop: '16rpx' }}>
+                {targetIntake ?? '--'}
+              </Text>
+              <Text style={{ fontSize: '26rpx', color: '#4c6356', marginTop: '8rpx' }}>kcal / 日</Text>
+              <Text className="ui-hint" style={{ marginTop: '24rpx', textAlign: 'center' }}>
+                该目标由公式计算，安全速度不超过 1.0 kg/周。AI 方案将在后续版本提供。
+              </Text>
+            </View>
+          )}
+
+          {error && <Text className="ui-error">{error}</Text>}
+
+          <View style={{ flexDirection: 'row', marginTop: '40rpx' }}>
+            {step > 0 && step < 4 && (
+              <Button className="ui-btn-ghost" style={{ flex: 1, marginRight: '16rpx' }} onClick={back}>
+                上一步
               </Button>
-            ))}
-            <Text className="mt-4 block text-sm text-muted">当前体重（kg）</Text>
-            <Input
-              className="mt-2 rounded-xl bg-canvas p-3"
-              type="number"
-              value={weightKg}
-              onInput={(e: { detail: { value: string } }) => setWeightKg(e.detail.value)}
-            />
+            )}
+            {step < 4 && (
+              <Button
+                className="ui-btn-primary"
+                style={{ flex: 1 }}
+                disabled={submitting}
+                onClick={step === 3 ? submit : next}
+              >
+                {submitting ? '提交中...' : step === 3 ? '完成设置' : '下一步'}
+              </Button>
+            )}
+            {step === 4 && (
+              <Button className="ui-btn-primary" style={{ flex: 1 }} onClick={finish}>
+                进入今日
+              </Button>
+            )}
           </View>
-        )}
-
-        {step === 3 && (
-          <View className="mt-4">
-            <Text className="block text-lg font-bold text-heading">减重目标</Text>
-            <Text className="mt-3 block text-sm text-muted">目标体重（kg）</Text>
-            <Input
-              className="mt-2 rounded-xl bg-canvas p-3"
-              type="number"
-              value={targetWeight}
-              onInput={(e: { detail: { value: string } }) => setTargetWeight(e.detail.value)}
-            />
-            <Text className="mt-4 block text-sm text-muted">目标日期（可选，YYYY-MM-DD）</Text>
-            <Input
-              className="mt-2 rounded-xl bg-canvas p-3"
-              value={deadline}
-              placeholder="留空由系统按安全速度推算"
-              onInput={(e: { detail: { value: string } }) => setDeadline(e.detail.value)}
-            />
-          </View>
-        )}
-
-        {step === 4 && (
-          <View className="mt-4">
-            <Text className="block text-lg font-bold text-heading">你的基础热量目标</Text>
-            <Text className="mt-3 block text-3xl font-bold text-primary">
-              {targetIntake ?? '--'} kcal / 日
-            </Text>
-            <Text className="mt-3 block text-sm text-muted">
-              该目标由公式计算，安全速度不超过 1.0 kg/周。AI 方案将在后续版本提供。
-            </Text>
-          </View>
-        )}
-
-        {error && <Text className="mt-4 block text-sm text-danger">{error}</Text>}
-
-        {step < 4 && (
-          <Button
-            className="mt-6 rounded-xl bg-primary"
-            disabled={submitting}
-            onClick={step === 3 ? submit : next}
-          >
-            {submitting ? '提交中...' : step === 3 ? '完成引导' : '下一步'}
-          </Button>
-        )}
-
-        {step === 4 && (
-          <Button className="mt-6 rounded-xl bg-primary" onClick={finish}>
-            进入今日
-          </Button>
-        )}
+        </View>
       </View>
     </View>
   )

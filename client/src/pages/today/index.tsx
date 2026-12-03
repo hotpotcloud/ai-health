@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import Taro from 'virtual:taro/api'
 import { Button, Text, View } from 'virtual:taro/components'
-import { PageHeader } from '../../components/page-header'
 import { PrivacyButton } from '../../components/privacy-button'
 import {
   addWater,
@@ -17,6 +16,15 @@ import {
   type Profile,
   type TodayOverview,
 } from '../../services/api'
+
+function greeting() {
+  const hour = new Date().getHours()
+  if (hour < 6) return '夜深了，注意休息'
+  if (hour < 11) return '早上好'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+}
 
 function TodayPage() {
   const [me, setMe] = useState<Me | null>(null)
@@ -54,9 +62,8 @@ function TodayPage() {
     load()
   }, [])
 
-  const goOnboarding = () => Taro.navigateTo({ url: '/pages/onboarding/index' })
-  const goWeight = () => Taro.navigateTo({ url: '/record/pages/weight/index' })
-  const goMeal = () => Taro.navigateTo({ url: '/record/pages/meal/index' })
+  const go = (url: string) => Taro.navigateTo({ url })
+  const goOnboarding = () => go('/pages/onboarding/index')
 
   const agreePrivacy = async () => {
     await recordConsent('privacy')
@@ -75,97 +82,208 @@ function TodayPage() {
 
   const needsOnboarding = profile && (!profile.birth_year || !profile.height_cm)
 
+  const intakePercent = today?.target_intake_kcal
+    ? Math.min(100, Math.round((today.meals_kcal / today.target_intake_kcal) * 100))
+    : 0
+  const toGoal =
+    today?.current_weight_kg && goal?.target_weight_kg
+      ? Math.round((today.current_weight_kg - goal.target_weight_kg) * 10) / 10
+      : null
+
   return (
-    <View className="flex min-h-screen flex-col bg-canvas">
-      <PageHeader title="今日" />
-      <View className="mx-5 rounded-2xl bg-primary-surface p-5">
-        <Text className="block text-2xl font-bold text-heading">
-          {me?.nickname || '欢迎使用 ai-health'}
-        </Text>
-        <Text className="mt-2 block text-sm text-muted">
-          {today?.local_date || '--'} · 连续打卡 {today?.streak_days ?? 0} 天
-        </Text>
+    <View className="ui-page">
+      <View className="ui-topbar">
+        <View>
+          <Text className="ui-topbar-title">{greeting()}</Text>
+          <Text className="ui-topbar-sub">今天也要好好照顾自己</Text>
+        </View>
+        <View className="ui-avatar">{me?.nickname?.slice(0, 1) || '健'}</View>
       </View>
 
-      {today && (
-        <View className="mx-5 mt-4 rounded-2xl bg-white p-5">
-          <Text className="block text-base font-bold text-heading">今日概览</Text>
-          <View className="mt-3 flex flex-row justify-between">
-            <Text className="block text-sm text-muted">当前体重</Text>
-            <Text className="block text-sm font-bold text-heading">
-              {today.current_weight_kg ?? '--'} kg
-            </Text>
+      <View className="ui-wrap">
+        <View className="ui-hero">
+          <Text className="ui-hero-label">今日热量余额</Text>
+          <View className="ui-hero-row" style={{ justifyContent: 'space-between' }}>
+            <View>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                <Text className="ui-hero-value">
+                  {today?.target_intake_kcal
+                    ? Math.max(0, Math.round(today.target_intake_kcal - today.meals_kcal))
+                    : '--'}
+                </Text>
+                <Text className="ui-hero-unit">kcal</Text>
+              </View>
+              <Text className="ui-hero-note">
+                {today?.target_intake_kcal
+                  ? `目标 ${today.target_intake_kcal} · 已摄入 ${today.meals_kcal}`
+                  : '完成引导后生成你的目标'}
+              </Text>
+            </View>
+            <View
+              className="ui-ring"
+              style={{ '--ring-value': `${intakePercent}%` } as Record<string, string>}
+            >
+              <View className="ui-ring-inner">
+                <Text className="ui-ring-value">{intakePercent}%</Text>
+                <Text className="ui-ring-label">已摄入</Text>
+              </View>
+            </View>
           </View>
-          <View className="mt-2 flex flex-row justify-between">
-            <Text className="block text-sm text-muted">目标摄入</Text>
-            <Text className="block text-sm font-bold text-heading">
-              {today.target_intake_kcal ?? '--'} kcal
-            </Text>
-          </View>
-          <View className="mt-2 flex flex-row justify-between">
-            <Text className="block text-sm text-muted">已摄入 / 已消耗</Text>
-            <Text className="block text-sm font-bold text-heading">
-              {today.meals_kcal} / {today.exercise_kcal} kcal
-            </Text>
-          </View>
-          <View className="mt-2 flex flex-row justify-between">
-            <Text className="block text-sm text-muted">饮水</Text>
-            <Text className="block text-sm font-bold text-heading">{today.water_ml} ml</Text>
+          <View className="ui-hero-row">
+            <View className="ui-hero-stat">
+              <Text className="ui-hero-stat-label">当前体重</Text>
+              <Text className="ui-hero-stat-value">
+                {today?.current_weight_kg ?? '--'} kg
+              </Text>
+            </View>
+            <View className="ui-hero-divider" />
+            <View className="ui-hero-stat">
+              <Text className="ui-hero-stat-label">距目标</Text>
+              <Text className="ui-hero-stat-value">
+                {toGoal !== null ? `${toGoal} kg` : '--'}
+              </Text>
+            </View>
+            <View className="ui-hero-divider" />
+            <View className="ui-hero-stat">
+              <Text className="ui-hero-stat-label">连续打卡</Text>
+              <Text className="ui-hero-stat-value">{today?.streak_days ?? 0} 天</Text>
+            </View>
           </View>
         </View>
-      )}
 
-      <View className="mx-5 mt-4 flex flex-row gap-3">
-        <Button className="flex-1 rounded-xl bg-primary-surface" onClick={goWeight}>
-          记体重
-        </Button>
-        <Button className="flex-1 rounded-xl bg-primary-surface" onClick={goMeal}>
-          记饮食
-        </Button>
-        <Button className="flex-1 rounded-xl bg-primary-surface" onClick={drink}>
-          +250ml
-        </Button>
-        <Button
-          className="flex-1 rounded-xl bg-primary-surface"
-          disabled={today?.checked_in}
-          onClick={checkin}
-        >
-          {today?.checked_in ? '已打卡' : '打卡'}
-        </Button>
-      </View>
-
-      {goal && goal.status !== 'none' && (
-        <View className="mx-5 mt-4 rounded-2xl bg-white p-5">
-          <Text className="block text-base font-bold text-heading">当前目标</Text>
-          <Text className="mt-2 block text-sm text-muted">
-            目标体重：{goal.target_weight_kg} kg · 期限：{goal.deadline || '未设置'}
-          </Text>
+        <View className="ui-card" style={{ marginTop: '24rpx' }}>
+          <View className="ui-section-head">
+            <Text className="ui-section-title">快捷记录</Text>
+            <Text className="ui-section-more">轻触即可记录</Text>
+          </View>
+          <View className="ui-quick-grid">
+            <View className="ui-quick-item" onClick={() => go('/record/pages/weight/index')}>
+              <View className="ui-quick-icon ui-quick-green">
+                <Text>⚖️</Text>
+              </View>
+              <Text className="ui-quick-label">体重</Text>
+            </View>
+            <View className="ui-quick-item" onClick={() => go('/record/pages/meal/index')}>
+              <View className="ui-quick-icon ui-quick-orange">
+                <Text>🍽️</Text>
+              </View>
+              <Text className="ui-quick-label">饮食</Text>
+            </View>
+            <View className="ui-quick-item" onClick={drink}>
+              <View className="ui-quick-icon ui-quick-blue">
+                <Text>💧</Text>
+              </View>
+              <Text className="ui-quick-label">喝水</Text>
+            </View>
+            <View className="ui-quick-item" onClick={checkin}>
+              <View className="ui-quick-icon ui-quick-purple">
+                <Text>{today?.checked_in ? '✅' : '📅'}</Text>
+              </View>
+              <Text className="ui-quick-label">{today?.checked_in ? '已打卡' : '打卡'}</Text>
+            </View>
+          </View>
         </View>
-      )}
 
-      {needsOnboarding && (
-        <View className="mx-5 mt-4">
-          <Button className="rounded-xl bg-primary" onClick={goOnboarding}>
+        <View className="ui-card" style={{ marginTop: '24rpx' }}>
+          <View className="ui-section-head">
+            <Text className="ui-section-title">今日清单</Text>
+            <Text className="ui-section-more">{today?.local_date || ''}</Text>
+          </View>
+
+          {!today || (today.meals_kcal === 0 && today.exercise_kcal === 0 && today.water_ml === 0) ? (
+            <View className="ui-empty">
+              <Text className="ui-empty-icon">🌱</Text>
+              <Text className="ui-empty-text">还没有记录，从第一杯水开始吧</Text>
+            </View>
+          ) : (
+            <View>
+              <View className="ui-timeline-item">
+                <View className="ui-timeline-dot ui-quick-orange">
+                  <Text>🍽️</Text>
+                </View>
+                <View className="ui-timeline-main">
+                  <Text className="ui-timeline-title">饮食摄入</Text>
+                  <Text className="ui-timeline-sub">今日记录的热量</Text>
+                </View>
+                <Text className="ui-timeline-value">{today.meals_kcal} kcal</Text>
+              </View>
+              <View className="ui-timeline-item">
+                <View className="ui-timeline-dot ui-quick-blue">
+                  <Text>💧</Text>
+                </View>
+                <View className="ui-timeline-main">
+                  <Text className="ui-timeline-title">饮水</Text>
+                  <Text className="ui-timeline-sub">保持身体水分</Text>
+                </View>
+                <Text className="ui-timeline-value">{today.water_ml} ml</Text>
+              </View>
+              <View className="ui-timeline-item">
+                <View className="ui-timeline-dot ui-quick-green">
+                  <Text>🏃</Text>
+                </View>
+                <View className="ui-timeline-main">
+                  <Text className="ui-timeline-title">运动消耗</Text>
+                  <Text className="ui-timeline-sub">今日活动能量</Text>
+                </View>
+                <Text className="ui-timeline-value">{today.exercise_kcal} kcal</Text>
+              </View>
+            </View>
+          )}
+        </View>
+
+        {goal && goal.status !== 'none' && (
+          <View className="ui-card" style={{ marginTop: '24rpx' }}>
+            <View className="ui-section-head">
+              <Text className="ui-section-title">我的目标</Text>
+              <Text className="ui-badge">进行中</Text>
+            </View>
+            <View className="ui-stat-row">
+              <View className="ui-stat">
+                <Text className="ui-stat-label">目标体重</Text>
+                <Text className="ui-stat-value">
+                  {goal.target_weight_kg}
+                  <Text className="ui-stat-unit">kg</Text>
+                </Text>
+              </View>
+              <View className="ui-stat">
+                <Text className="ui-stat-label">每周节奏</Text>
+                <Text className="ui-stat-value">
+                  {goal.pace_kg_per_week ?? 0.5}
+                  <Text className="ui-stat-unit">kg</Text>
+                </Text>
+              </View>
+              <View className="ui-stat">
+                <Text className="ui-stat-label">目标日期</Text>
+                <Text className="ui-stat-value" style={{ fontSize: '26rpx' }}>
+                  {goal.deadline || '待定'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {needsOnboarding && (
+          <Button className="ui-btn-primary" style={{ marginTop: '32rpx' }} onClick={goOnboarding}>
             完成引导设置
           </Button>
-        </View>
-      )}
+        )}
 
-      <View className="mx-5 mt-4">
-        <PrivacyButton
-          text={privacyAgreed ? '已同意隐私政策' : '同意隐私政策'}
-          onAgree={agreePrivacy}
-        />
+        <View style={{ marginTop: '32rpx' }}>
+          <PrivacyButton
+            text={privacyAgreed ? '已同意隐私政策' : '同意隐私政策'}
+            onAgree={agreePrivacy}
+          />
+        </View>
+
+        {error && (
+          <View className="ui-card" style={{ marginTop: '24rpx' }}>
+            <Text className="ui-error">{error}</Text>
+            <Button className="ui-btn-ghost" style={{ marginTop: '16rpx' }} onClick={load}>
+              重试
+            </Button>
+          </View>
+        )}
       </View>
-
-      {error && (
-        <View className="mx-5 mt-4 rounded-2xl bg-white p-4">
-          <Text className="block text-sm text-danger">{error}</Text>
-          <Button className="mt-2 rounded-xl bg-outline" onClick={load}>
-            重试
-          </Button>
-        </View>
-      )}
     </View>
   )
 }
