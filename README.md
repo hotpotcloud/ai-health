@@ -20,6 +20,7 @@
 | [07-合规与风险](docs/07-合规与风险.md) | 深度合成资质、隐私、敏感数据、AI 合规、风险登记 |
 | [08-API契约](docs/08-API契约.md) | 端点级接口契约基准（v1.0 已冻结） |
 | [09-技术验证结论](docs/09-技术验证结论.md) | T00S 前端技术验证结果 |
+| [10-数据库迁移记录](docs/10-数据库迁移记录.md) | Alembic revision 台账、迁移操作规范与回滚 |
 
 ## 目录规划
 
@@ -47,11 +48,13 @@ ai-health/
 2. 前端（终端 2）：`cd client && npm run dev:wx`，或在微信开发者工具中打开 `client/dist/wx` 目录（需先 `npm run build:wx`）。
 3. API 地址默认 `http://127.0.0.1:8000`，可通过 `VITE_API_BASE_URL` 覆盖。开发者工具需关闭域名校验（`urlCheck: false` 已固化在产物配置中）。
 4. 数据库为 SQLite 文件 `server/ai-health.db`，可执行 `alembic upgrade head` 初始化；用 DBX 以 SQLite 连接该文件即可查看写入数据。
+5. 数据库 schema 变更须走 Alembic 并在《10-数据库迁移记录》登记，禁止手工改库；常用命令见该文档第 5 节。
 
 ## 回归命令
 
 ```bash
 cd server && .venv/Scripts/python.exe -m pytest -q
+cd server && .venv/Scripts/python.exe -m alembic check   # 模型与迁移脚本无漂移
 cd client && npm run typecheck && npm run build:wx
 ```
 
